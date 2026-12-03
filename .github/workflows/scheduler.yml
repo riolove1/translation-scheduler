@@ -32,8 +32,8 @@ jobs:
       matrix:
         include:
           - repo: riolove1/revanced-patches
-            sync: sync-anddea.yml
-            submit: submit-anddea-ja.yml
+            sync: sync-lavinhoque33.yml
+            submit: submit-lavinhoque33-ja.yml
 
           - repo: riolove1/TeleVip-Next-LSPosed
             sync: sync-televip.yml
