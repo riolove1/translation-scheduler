@@ -1,0 +1,86 @@
+name: Translation Scheduler
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+    - cron: '47 * * * *'
+
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'Select task'
+        type: choice
+        default: sync
+        options:
+          - sync
+          - preview
+          - submit
+
+permissions: {}
+
+concurrency:
+  group: translation-scheduler
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    if: github.repository == 'riolove1/translation-scheduler'
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repo: riolove1/revanced-patches
+            sync: sync-anddea.yml
+            submit: submit-anddea-ja.yml
+
+          - repo: riolove1/TeleVip-Next-LSPosed
+            sync: sync-televip.yml
+            submit: submit-televip-ja.yml
+
+    name: Dispatch ${{ matrix.repo }}
+
+    steps:
+      - name: Trigger translation workflow
+        env:
+          GH_TOKEN: ${{ secrets.SCHEDULER_TOKEN }}
+          REPO: ${{ matrix.repo }}
+          SYNC_WORKFLOW: ${{ matrix.sync }}
+          SUBMIT_WORKFLOW: ${{ matrix.submit }}
+          TASK: ${{ inputs.task || (github.event.schedule == '17 * * * *' && 'sync' || 'submit') }}
+
+        run: |
+          set -euo pipefail
+
+          echo "Repository: $REPO"
+          echo "Task: $TASK"
+
+          case "$TASK" in
+            sync)
+              gh workflow run "$SYNC_WORKFLOW" \
+                --repo "$REPO" \
+                --ref main
+              ;;
+
+            preview)
+              gh workflow run "$SUBMIT_WORKFLOW" \
+                --repo "$REPO" \
+                --ref main \
+                -f publish=false
+              ;;
+
+            submit)
+              gh workflow run "$SUBMIT_WORKFLOW" \
+                --repo "$REPO" \
+                --ref main \
+                -f publish=true
+              ;;
+
+            *)
+              echo "Unknown task: $TASK"
+              exit 1
+              ;;
+          esac
+
+          echo "Workflow dispatch accepted."
